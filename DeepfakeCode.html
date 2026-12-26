@@ -1,0 +1,235 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+	<head>
+		<meta charset="UTF-8">
+			<meta name="viewport" content="width=device-width, initial-scale=1.0">
+				<title>Тест: Реальность или Дипфейк?</title>
+				<style>
+					body {
+					font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+					background-color: #0f172a;
+					color: #f8fafc;
+					display: flex;
+					justify-content: center;
+					align-items: center;
+					min-height: 100vh;
+					margin: 0;
+					padding: 20px;
+					}
+					.container {
+					background-color: #1e293b;
+					padding: 30px;
+					border-radius: 16px;
+					max-width: 700px;
+					width: 100%;
+					box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+					text-align: center;
+					}
+					h1 { margin-top: 0; color: #38bdf8; }
+					p { color: #cbd5e1; line-height: 1.5; }
+					.mode-buttons {
+					display: flex;
+					gap: 20px;
+					justify-content: center;
+					margin-top: 25px;
+					flex-wrap: wrap;
+					}
+					button {
+					background-color: #38bdf8;
+					color: #0f172a;
+					border: none;
+					padding: 15px 28px;
+					font-size: 16px;
+					font-weight: bold;
+					border-radius: 10px;
+					cursor: pointer;
+					transition: 0.2s;
+					}
+					button:hover { background-color: #0284c7; color: #fff; }
+					button:disabled { opacity: 0.5; cursor: not-allowed; }
+					.btn-real { background-color: #22c55e; color: #fff; }
+					.btn-real:hover { background-color: #16a34a; }
+					.btn-fake { background-color: #ef4444; color: #fff; }
+					.btn-fake:hover { background-color: #dc2626; }
+					.media-box {
+					margin: 20px 0;
+					background: #0f172a;
+					padding: 15px;
+					border-radius: 12px;
+					}
+					video { width: 100%; max-height: 360px; border-radius: 8px; }
+					audio { width: 100%; margin-top: 10px; }
+					.feedback {
+					margin-top: 20px;
+					padding: 15px;
+					border-radius: 10px;
+					display: none;
+					text-align: center;
+					font-size: 18px;
+					}
+					.feedback.correct { background-color: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; }
+					.feedback.wrong { background-color: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; }
+					.hidden { display: none; }
+					.progress { font-size: 14px; color: #94a3b8; margin-bottom: 10px; }
+				</style>
+			</head>
+	<body>
+
+		<div class="container">
+			<!-- ЭКРАН 1: ВЫБОР РЕЖИМА -->
+			<div id="start-screen">
+				<h1>Реальность или Дипфейк?</h1>
+				<p>Проверьте, сможете ли вы отличить настоящую запись от генерации нейросети. Выберите режим тестирования:</p>
+				<div class="mode-buttons">
+					<button onclick="startQuiz('video')">🎬 Видео-тест</button>
+					<button onclick="startQuiz('audio')">🎧 Аудио-тест</button>
+				</div>
+			</div>
+
+			<!-- ЭКРАН 2: ПРОХОЖДЕНИЕ ТЕСТА -->
+			<div id="quiz-screen" class="hidden">
+				<div class="progress" id="progress-text">Вопрос 1 из 3</div>
+				<h2 id="question-title">Посмотрите фрагмент. Это реальность или дипфейк?</h2>
+
+				<div class="media-box" id="media-container"></div>
+
+				<div class="mode-buttons" id="answer-buttons">
+					<button class="btn-real" onclick="checkAnswer(false)">✅ Это реальность</button>
+					<button class="btn-fake" onclick="checkAnswer(true)">🤖 Это дипфейк</button>
+				</div>
+
+				<div id="feedback-box" class="feedback">
+					<strong id="feedback-status"></strong>
+				</div>
+
+				<button id="next-btn" class="hidden" style="margin-top: 20px;" onclick="nextQuestion()">Следующий вопрос ➔</button>
+			</div>
+
+			<!-- ЭКРАН 3: РЕЗУЛЬТАТЫ -->
+			<div id="result-screen" class="hidden">
+				<h1>Тест завершен!</h1>
+				<p style="font-size: 22px; font-weight: bold; color: #38bdf8;" id="score-text"></p>
+				<p id="result-comment"></p>
+				<div class="mode-buttons">
+					<button onclick="goHome()">Выбрать другой тест</button>
+				</div>
+			</div>
+		</div>
+
+		<script>
+			// БАЗА ВОПРОСОВ (Замените пути к файлам на свои: true = дипфейк, false = реальность)
+			const quizData = {
+			video: [
+			{ src: "Video/1Fake.mp4", isFake: true },
+			{ src: "Video/2Fake.mp4", isFake: true },
+			{ src: "Video/3Real.mp4", isFake: false },
+			{ src: "Video/4Real.mp4", isFake: false },
+			{ src: "Video/5Fake.mp4", isFake: true },
+			{ src: "Video/6Real.mp4", isFake: false },
+			{ src: "Video/7Fake.mp4", isFake: true },
+			{ src: "Video/8Fake.mp4", isFake: true },
+			{ src: "Video/9Fake.mp4", isFake: true },
+			{ src: "Video/10Real.mp4", isFake: false }
+			],
+			audio: [
+			{ src: "Audio/1Real.wav", isFake: false },
+			{ src: "Audio/2Fake.wav", isFake: true },
+			{ src: "Audio/3Fake.wav", isFake: true },
+			{ src: "Audio/4Fake.wav", isFake: true },
+			{ src: "Audio/5Fake.wav", isFake: true },
+			{ src: "Audio/6Real.wav", isFake: false },
+			{ src: "Audio/7Fake.wav", isFake: true },
+			{ src: "Audio/8Real.wav", isFake: false },
+			{ src: "Audio/9Fake.wav", isFake: true },
+			{ src: "Audio/10Real.wav", isFake: false }
+			]
+			};
+
+			let currentMode = '';
+			let currentQuestions = [];
+			let currentIndex = 0;
+			let score = 0;
+
+			function startQuiz(mode) {
+			currentMode = mode;
+			currentQuestions = quizData[mode];
+			currentIndex = 0;
+			score = 0;
+
+			document.getElementById('start-screen').classList.add('hidden');
+			document.getElementById('result-screen').classList.add('hidden');
+			document.getElementById('quiz-screen').classList.remove('hidden');
+
+			loadQuestion();
+			}
+
+			function loadQuestion() {
+			const q = currentQuestions[currentIndex];
+			document.getElementById('progress-text').innerText = `Вопрос ${currentIndex + 1} из ${currentQuestions.length}`;
+			document.getElementById('question-title').innerText = currentMode === 'video'
+			? "Посмотрите видео. Это реальность или дипфейк?"
+			: "Послушайте запись. Это реальный голос или дипфейк?";
+
+			const mediaContainer = document.getElementById('media-container');
+			if (currentMode === 'video') {
+			mediaContainer.innerHTML = `<video controls="" src="${q.src}"></video>`;
+			} else {
+			mediaContainer.innerHTML = `<audio controls="" src="${q.src}"></audio>`;
+			}
+
+			document.getElementById('feedback-box').style.display = 'none';
+			document.getElementById('next-btn').classList.add('hidden');
+			const btns = document.querySelectorAll('#answer-buttons button');
+			btns.forEach(b => b.disabled = false);
+			}
+
+			function checkAnswer(userChoseFake) {
+			const q = currentQuestions[currentIndex];
+			const isCorrect = (userChoseFake === q.isFake);
+			if (isCorrect) score++;
+
+			const btns = document.querySelectorAll('#answer-buttons button');
+			btns.forEach(b => b.disabled = true);
+
+			const fbBox = document.getElementById('feedback-box');
+			const fbStatus = document.getElementById('feedback-status');
+
+			fbBox.className = 'feedback ' + (isCorrect ? 'correct' : 'wrong');
+			fbStatus.innerText = isCorrect ? "✅ Правильно!" : "❌ Неправильно!";
+			fbBox.style.display = 'block';
+
+			document.getElementById('next-btn').classList.remove('hidden');
+			}
+
+			function nextQuestion() {
+			currentIndex++;
+			if (currentIndex < currentQuestions.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        const total = currentQuestions.length;
+        document.getElementById('score-text').innerText = `Вы правильно ответили на ${score} из ${total} вопросов`;
+
+        let comment = "";
+        if (score === total) comment = "Отличный результат! Вас практически невозможно обмануть нейросетями.";
+        else if (score >= total / 2) comment = "Неплохой результат, но современные дипфейки требуют еще большей внимательности.";
+        else comment = "Нейросети сегодня очень убедительны — распознать подделку без проверки непросто.";
+
+        document.getElementById('result-comment').innerText = comment;
+    }
+
+    function goHome() {
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+    }
+		</script>
+
+	</body>
+</html>
